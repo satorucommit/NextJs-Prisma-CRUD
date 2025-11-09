@@ -1,6 +1,9 @@
 "use client";
 import React, { useEffect, useState } from 'react';
 import PostList from '../../components/PostList';
+import { PostListSkeleton } from '../../components/LoadingSkeleton';
+import { useToast } from '../../components/ToastContainer';
+import Link from 'next/link';
 
 interface Post {
   id: number;
@@ -11,17 +14,22 @@ interface Post {
 export default function PostsPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const { showToast } = useToast();
 
   const fetchPosts = async () => {
     setLoading(true);
-    const res = await fetch('/api/posts');
-    if (res.ok) {
-      console.log('Fetched posts successfully outside new ');
-      setPosts(await res.json());
-    } else {
-      console.error('Failed to load posts');
+    try {
+      const res = await fetch('/api/posts');
+      if (res.ok) {
+        setPosts(await res.json());
+      } else {
+        showToast('Failed to load posts', 'error');
+      }
+    } catch (error) {
+      showToast('An error occurred while loading posts', 'error');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -29,20 +37,26 @@ export default function PostsPage() {
   }, []);
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Delete this post?')) return;
     const res = await fetch(`/api/posts/${id}`, { method: 'DELETE' });
     if (res.ok) {
-      console.log(`Post with id ${id} deleted successfully outside new`);
       setPosts((p) => p.filter((x) => x.id !== id));
+      showToast('Post deleted successfully!', 'success');
     } else {
-      console.error('Delete failed');
+      showToast('Failed to delete post', 'error');
     }
   };
 
   return (
     <div>
-      <h1>Posts</h1>
-      {loading ? <p>Loading...</p> : <PostList posts={posts} onDelete={handleDelete} />}
+      <div className="flex justify-between items-center mb-8">
+        <h1 className="text-4xl font-bold text-gray-900 dark:text-white">All Posts</h1>
+        <Link href="/posts/new">
+          <button className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+            + New Post
+          </button>
+        </Link>
+      </div>
+      {loading ? <PostListSkeleton /> : <PostList posts={posts} onDelete={handleDelete} />}
     </div>
   );
 }

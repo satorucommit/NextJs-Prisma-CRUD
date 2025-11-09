@@ -1,13 +1,14 @@
 "use client";
-import React, { useState } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import PostForm from '../../../components/PostForm';
+import { useToast } from '../../../components/ToastContainer';
 
 export default function NewPostPage() {
-  const [error, setError] = useState(null);
   const router = useRouter();
+  const { showToast } = useToast();
 
-  const handleSubmit = async (data) => {
+  const handleSubmit = async (data: { title: string; content: string }) => {
     try {
       const response = await fetch('/api/posts', {
         method: 'POST',
@@ -20,20 +21,21 @@ export default function NewPostPage() {
       if (!response.ok) {
         throw new Error('Failed to create post');
       }
-      else{
-        console.log('Post created successfully inside new');
-      }
 
-      router.push('/posts');
+      showToast('Post created successfully!', 'success');
+      setTimeout(() => {
+        router.push('/posts');
+      }, 1000);
     } catch (error) {
-      setError(error.message);
+      showToast('Failed to create post', 'error');
     }
   };
 
   return (
     <div>
-      <h1>Create New Post</h1>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+      <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-8 text-center">
+        Create New Post
+      </h1>
       <PostForm onSubmit={handleSubmit} />
     </div>
   );
